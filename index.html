@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>기도노트</title>
+  <meta name="theme-color" content="#4d6b53" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap');
+
+    :root {
+      --bg-paper: #faf8f5;
+      --bg-card: #ffffff;
+      --ink-primary: #292524;
+      --ink-secondary: #57534e;
+      --ink-muted: #a8a29e;
+      --accent: #4d6b53;
+      --accent-hover: #3d5642;
+      --accent-soft: #eef3ef;
+      --border-warm: #e7e2da;
+      --app-font: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      font-family: var(--app-font);
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    input, textarea, select, button {
+      font-family: inherit;
+    }
+
+    .font-serif-kr {
+      font-family: 'Noto Serif KR', Georgia, serif;
+    }
+
+    body.custom-font-active .font-serif-kr {
+      font-family: var(--app-font);
+    }
+
+    .tracing-container {
+      position: relative;
+      width: 100%;
+      background: #fdfcfa;
+      border: 1.5px solid var(--border-warm);
+      border-radius: 0.75rem;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+      overflow: hidden;
+    }
+
+    .tracing-container:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(77, 107, 83, 0.12);
+      background: #ffffff;
+    }
+
+    .tracing-layer {
+      font-family: var(--app-font);
+      font-size: 0.975rem;
+      line-height: 1.75;
+      letter-spacing: 0.01em;
+      padding: 0.875rem 1rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    .tracing-backdrop {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: #c2bcb3;
+      user-select: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .tracing-backdrop .typed-mask {
+      color: transparent;
+    }
+
+    .tracing-backdrop .remaining-guide {
+      color: #b8b2a8;
+    }
+
+    .tracing-textarea {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      color: var(--ink-primary);
+      caret-color: var(--accent);
+      resize: none;
+      outline: none;
+      display: block;
+      min-height: 5.5rem;
+      overflow-y: auto;
+    }
+
+    .tracing-textarea::placeholder {
+      color: transparent;
+    }
+
+    /* =====================================================================
+       다크모드 테마 스타일
+       ===================================================================== */
+    body.dark {
+      --bg-paper: #161412;
+      --bg-card: #211e1b;
+      --ink-primary: #ede9e3;
+      --ink-secondary: #b8b2a8;
+      --ink-muted: #78716c;
+      --accent: #6c8f73;
+      --accent-hover: #5a7b61;
+      --accent-soft: #263329;
+      --border-warm: #332e29;
+      color-scheme: dark;
+    }
+
+    body.dark .bg-white { background-color: #211e1b !important; }
+    body.dark .bg-\[\#faf8f5\],
+    body.dark .bg-\[\#faf8f5\]\/90 { background-color: #161412 !important; }
+    body.dark .bg-\[\#fdfcfa\] { background-color: #1b1916 !important; }
+    body.dark .bg-\[\#fafcf9\] { background-color: #202922 !important; }
+    body.dark .bg-stone-50,
+    body.dark .bg-stone-50\/60 { background-color: #1b1916 !important; }
+    body.dark .bg-stone-100 { background-color: #2a2622 !important; }
+    body.dark .bg-stone-200\/60 { background-color: #2a2622 !important; }
+    body.dark .bg-\[\#eef3ef\] { background-color: #263329 !important; }
+    body.dark .hover\:bg-\[\#e1ebe3\]:hover { background-color: #304034 !important; }
+    body.dark .hover\:bg-stone-100:hover { background-color: #322d28 !important; }
+    body.dark .hover\:bg-stone-200:hover,
+    body.dark .hover\:bg-stone-200\/60:hover { background-color: #36302b !important; }
+
+    body.dark .text-stone-900 { color: #f3efe9 !important; }
+    body.dark .text-stone-800 { color: #e2ddd5 !important; }
+    body.dark .text-stone-700 { color: #d1cbc2 !important; }
+    body.dark .text-stone-600 { color: #b8b2a8 !important; }
+    body.dark .text-stone-500 { color: #9c958c !important; }
+    body.dark .text-stone-400 { color: #78716c !important; }
+    body.dark .text-\[\#4d6b53\] { color: #8ab392 !important; }
+    body.dark .text-\[\#3d5642\] { color: #9ec4a6 !important; }
+
+    body.dark .border-\[\#e7e2da\],
+    body.dark .border-stone-200,
+    body.dark .border-stone-100,
+    body.dark .border-stone-300 { border-color: #332e29 !important; }
+
+    body.dark .tracing-container {
+      background: #1a1815;
+      border-color: #332e29;
+    }
+    body.dark .tracing-container:focus-within {
+      background: #1e1b18;
+      border-color: #6c8f73;
+      box-shadow: 0 0 0 3px rgba(108, 143, 115, 0.2);
+    }
+    body.dark .tracing-backdrop .remaining-guide {
+      color: #5c564f;
+    }
+    body.dark .tracing-textarea {
+      color: #ede9e3;
+      caret-color: #8ab392;
+    }
+
+    body.dark .bg-amber-50 { background-color: #2e2618 !important; }
+    body.dark .text-amber-700 { color: #fbbf24 !important; }
+    body.dark .bg-sky-50 { background-color: #182733 !important; }
+    body.dark .text-sky-700 { color: #7dd3fc !important; }
+    body.dark .bg-rose-50 { background-color: #331c20 !important; }
+    body.dark .hover\:bg-rose-100:hover { background-color: #422228 !important; }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d6d0c6;
+      border-radius: 9999px;
+    }
+    body.dark ::-webkit-scrollbar-thumb {
+      background: #3d3731;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 커스텀 확인 모달 -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 max-w-sm w-full p-6 fade-in">
+      <h3 id="modal-title" class="text-lg font-semibold text-stone-900 mb-2">확인</h3>
+      <p id="modal-message" class="text-sm text-stone-600 mb-6 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="modal-cancel" type="button" class="px-4 py-2 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-lg transition cursor-pointer">취소</button>
+        <button id="modal-confirm" type="button" class="px-4 py-2 text-sm font-medium text-white bg-[#4d6b53] hover:bg-[#3d5642] rounded-lg transition cursor-pointer">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 관리자 비밀번호 입력 모달 -->
+  <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/45 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-[#e7e2da] max-w-sm w-full p-6 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base font-bold text-stone-900">관리자 모드 인증</h3>
+        </div>
+        <button id="admin-auth-close" type="button" class="p-1 text-stone-400 hover:text-stone-700 rounded-lg transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-stone-500 mb-4">관리자 비밀번호를 입력하면 계정 관리 화면으로 이동합니다.</p>
+      <form id="admin-auth-form" class="space-y-3">
+        <input id="admin-password-input" type="password" inputmode="numeric" required placeholder="관리자 비밀번호 입력"
+          class="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53]" />
+        <p id="admin-auth-error" class="text-xs text-rose-600 hidden"></p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="admin-auth-cancel" type="button" class="px-4 py-2 text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition cursor-pointer">취소</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-stone-900 hover:bg-stone-800 rounded-xl transition cursor-pointer">접속하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1. 로그인 / 회원가입 화면 -->
+  <section id="auth-view" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 relative">
+    <!-- 로그인 화면 우측 상단: 폰트 & 다크모드 컨트롤 -->
+    <div class="w-full max-w-md flex items-center justify-end gap-2 mb-3">
+      <select id="auth-font-select" aria-label="폰트 선택"
+        class="px-2.5 py-1.5 text-xs font-medium bg-white border border-[#e7e2da] text-stone-700 rounded-xl focus:outline-none focus:border-[#4d6b53] cursor-pointer">
+        <option value="sans">기본 고딕</option>
+        <option value="serif">명조체</option>
+        <option value="dodum">고운돋움</option>
+        <option value="batang">고운바탕</option>
+      </select>
+      <button id="auth-theme-toggle" type="button" title="다크모드 전환"
+        class="p-2 bg-white border border-[#e7e2da] text-stone-600 hover:text-stone-900 rounded-xl transition cursor-pointer">
+        <i data-lucide="moon" class="w-4 h-4 theme-icon-moon"></i>
+        <i data-lucide="sun" class="w-4 h-4 theme-icon-sun hidden"></i>
+      </button>
+    </div>
+
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-sm border border-[#e7e2da] p-7 sm:p-9 fade-in">
+      <div class="text-center mb-7">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#eef3ef] text-[#4d6b53] mb-3">
+          <i data-lucide="book-open" class="w-6 h-6"></i>
+        </div>
+        <h1 class="font-serif-kr text-2xl font-bold text-stone-900 tracking-tight">기도노트</h1>
+      </div>
+
+      <!-- 로그인 / 회원가입 탭 -->
+      <div class="grid grid-cols-2 bg-stone-100 p-1 rounded-xl mb-6">
+        <button id="tab-login" type="button" class="py-2 text-sm font-medium rounded-lg bg-white text-stone-900 shadow-xs transition cursor-pointer">로그인</button>
+        <button id="tab-register" type="button" class="py-2 text-sm font-medium rounded-lg text-stone-500 hover:text-stone-800 transition cursor-pointer">회원가입</button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="auth-username" class="block text-xs font-semibold text-stone-600 mb-1.5">이름</label>
+          <input id="auth-username" type="text" required autocomplete="username" placeholder="이름을 입력하세요"
+            class="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53] focus:bg-white transition" />
+        </div>
+        <div>
+          <label for="auth-password" class="block text-xs font-semibold text-stone-600 mb-1.5">비밀번호</label>
+          <input id="auth-password" type="password" required autocomplete="current-password" placeholder="비밀번호를 입력하세요"
+            class="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53] focus:bg-white transition" />
+          <p id="auth-password-hint" class="hidden text-[11px] text-stone-500 mt-1.5">비밀번호는 6자 이상이어야 합니다.</p>
+        </div>
+        <div id="auth-confirm-wrap" class="hidden">
+          <label for="auth-password-confirm" class="block text-xs font-semibold text-stone-600 mb-1.5">비밀번호 확인</label>
+          <input id="auth-password-confirm" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력하세요"
+            class="w-full px-3.5 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53] focus:bg-white transition" />
+        </div>
+
+        <p id="auth-error" class="text-xs text-rose-600 hidden"></p>
+
+        <button id="auth-submit-btn" type="submit"
+          class="w-full py-2.5 px-4 bg-[#4d6b53] hover:bg-[#3d5642] text-white text-sm font-semibold rounded-xl shadow-xs transition cursor-pointer">
+          로그인하기
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-stone-100 flex justify-center">
+        <button id="open-admin-from-auth-btn" type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-400 hover:text-stone-700 transition cursor-pointer">
+          <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+          관리자 모드
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 관리자 모드 화면 -->
+  <section id="admin-view" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-30 bg-stone-900 text-white border-b border-stone-800">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-stone-800 text-emerald-400 flex items-center justify-center">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <span class="font-serif-kr font-bold text-base sm:text-lg">기도노트 관리자 모드</span>
+          </div>
+        </div>
+        <button id="admin-exit-btn" type="button"
+          class="px-3.5 py-1.5 text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          나가기
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 fade-in">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">전체 등록 계정</p>
+            <p id="admin-stat-users" class="text-xl font-bold text-stone-900">0명</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#eef3ef] text-[#4d6b53] flex items-center justify-center shrink-0">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">전체 누적 작성일 합계</p>
+            <p id="admin-stat-total-logs" class="text-xl font-bold text-stone-900">0일</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">개인정보 보호</p>
+            <p class="text-xs font-semibold text-stone-700 mt-0.5">기도 본문은 열람 불가</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="font-serif-kr text-lg font-bold text-stone-900">생성된 계정 목록</h2>
+            <p class="text-xs text-stone-500 mt-0.5">계정 정보와 작성일 수만 표시되며, 기도 내용은 표시되지 않습니다.</p>
+          </div>
+        </div>
+        <div id="admin-users-list" class="space-y-3"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- 3. 메인 앱 화면 -->
+  <div id="app-view" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-30 bg-[#faf8f5]/90 backdrop-blur-md border-b border-[#e7e2da]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#4d6b53] text-white flex items-center justify-center shrink-0">
+            <i data-lucide="book-open" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </div>
+          <div class="truncate">
+            <span class="font-serif-kr font-bold text-stone-900 text-sm sm:text-lg">기도노트</span>
+          </div>
+        </div>
+
+        <nav class="flex items-center gap-1 bg-stone-200/60 p-1 rounded-xl">
+          <button data-nav="write" type="button" class="nav-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 cursor-pointer">
+            <i data-lucide="pen-line" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            <span class="hidden sm:inline">기도 작성</span>
+            <span class="sm:hidden">작성</span>
+          </button>
+          <button data-nav="history" type="button" class="nav-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 cursor-pointer">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            <span class="hidden sm:inline">기록 · 통계</span>
+            <span class="sm:hidden">통계</span>
+          </button>
+          <button data-nav="ranking" type="button" class="nav-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 cursor-pointer">
+            <i data-lucide="trophy" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            <span class="hidden sm:inline">함께하는 순위</span>
+            <span class="sm:hidden">순위</span>
+          </button>
+          <button data-nav="fixed" type="button" class="nav-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1 cursor-pointer">
+            <i data-lucide="pin" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+            <span class="hidden sm:inline">고정 기도제목</span>
+            <span class="sm:hidden">고정</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- 폰트 선택 -->
+          <select id="header-font-select" aria-label="폰트 선택" title="폰트 변경"
+            class="px-2 py-1.5 text-xs font-medium bg-white border border-[#e7e2da] text-stone-700 rounded-lg focus:outline-none focus:border-[#4d6b53] cursor-pointer">
+            <option value="sans">기본 고딕</option>
+            <option value="serif">명조체</option>
+            <option value="dodum">고운돋움</option>
+            <option value="batang">고운바탕</option>
+          </select>
+
+          <!-- 다크모드 ON/OFF -->
+          <button id="header-theme-toggle" type="button" title="다크모드 전환"
+            class="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition cursor-pointer">
+            <i data-lucide="moon" class="w-4 h-4 theme-icon-moon"></i>
+            <i data-lucide="sun" class="w-4 h-4 theme-icon-sun hidden"></i>
+          </button>
+
+          <button id="open-admin-header-btn" type="button" title="관리자 모드"
+            class="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition cursor-pointer">
+            <i data-lucide="shield" class="w-4 h-4"></i>
+          </button>
+          <span id="header-username" class="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 bg-white border border-[#e7e2da] px-2.5 py-1.5 rounded-lg">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-[#4d6b53]"></i>
+            <span id="header-username-text"></span>
+          </span>
+          <button id="logout-btn" type="button" title="로그아웃"
+            class="p-2 text-stone-500 hover:text-stone-900 hover:bg-stone-200/60 rounded-lg transition cursor-pointer">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#eef3ef] text-[#4d6b53] flex items-center justify-center shrink-0">
+            <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">총 작성일 수</p>
+            <p id="stat-total-days" class="text-xl font-bold text-stone-900">0일</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="flame" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">연속 작성일</p>
+            <p id="stat-streak" class="text-xl font-bold text-stone-900">0일</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+            <i data-lucide="calendar-range" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">이번 달 작성</p>
+            <p id="stat-month-days" class="text-xl font-bold text-stone-900">0일</p>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-[#e7e2da] p-4 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-stone-100 text-stone-700 flex items-center justify-center shrink-0">
+            <i data-lucide="pin" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs text-stone-500">고정 기도제목</p>
+            <p id="stat-fixed-count" class="text-xl font-bold text-stone-900">0개</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1: 기도노트 작성 -->
+      <section id="view-write" class="space-y-5 fade-in">
+        <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-7 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-stone-100">
+            <div>
+              <h2 class="font-serif-kr text-xl font-bold text-stone-900 flex items-center gap-2">
+                <span>오늘의 기도노트</span>
+                <span id="write-mode-badge" class="text-xs font-sans font-semibold px-2.5 py-0.5 rounded-full bg-[#eef3ef] text-[#4d6b53]">새 작성</span>
+              </h2>
+              <p class="text-xs text-stone-500 mt-1">연한 회색으로 비치는 고정 기도제목을 보며 천천히 따라 적어보세요.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="note-date-input" class="text-xs font-medium text-stone-500">작성 날짜</label>
+              <input id="note-date-input" type="date"
+                class="px-3 py-1.5 text-sm font-medium bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53]" />
+            </div>
+          </div>
+
+          <div class="mt-6">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-[#eef3ef] text-[#4d6b53]">
+                  <i data-lucide="pin" class="w-3.5 h-3.5"></i>
+                </span>
+                <h3 class="text-sm font-bold text-stone-800">고정 기도제목 따라 적기</h3>
+              </div>
+              <button id="go-manage-fixed-btn" type="button" class="text-xs font-medium text-[#4d6b53] hover:underline flex items-center gap-1 cursor-pointer">
+                <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                고정 기도제목 관리
+              </button>
+            </div>
+
+            <div id="fixed-tracing-list" class="space-y-4"></div>
+          </div>
+
+          <div class="mt-7 pt-6 border-t border-stone-100">
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-50 text-amber-700">
+                  <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+                </span>
+                <h3 class="text-sm font-bold text-stone-800">오늘의 자유 기도 & 감사 일기</h3>
+              </div>
+              <span id="free-char-count" class="text-xs text-stone-400">0자</span>
+            </div>
+            <textarea id="free-prayer-input" rows="5"
+              class="w-full px-4 py-3 text-[0.975rem] leading-relaxed bg-[#fdfcfa] border border-[#e7e2da] rounded-xl focus:outline-none focus:border-[#4d6b53] focus:bg-white transition resize-y"></textarea>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="reset-draft-btn" type="button"
+                class="px-3.5 py-2 text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition cursor-pointer">
+                입력 초기화
+              </button>
+              <button id="delete-current-note-btn" type="button"
+                class="hidden px-3.5 py-2 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition cursor-pointer">
+                이 날짜 기록 삭제
+              </button>
+            </div>
+            <button id="save-note-btn" type="button"
+              class="px-6 py-2.5 bg-[#4d6b53] hover:bg-[#3d5642] text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>기도노트 저장하기</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 내 기록 및 통계 -->
+      <section id="view-history" class="hidden space-y-6 fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 space-y-5">
+            <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 id="cal-month-label" class="font-serif-kr text-lg font-bold text-stone-900">2026년 11월</h3>
+                <div class="flex items-center gap-1">
+                  <button id="cal-prev-btn" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-600 transition cursor-pointer">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <button id="cal-today-btn" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition cursor-pointer">오늘</button>
+                  <button id="cal-next-btn" type="button" class="p-1.5 rounded-lg hover:bg-stone-100 text-stone-600 transition cursor-pointer">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-7 text-center text-xs font-semibold text-stone-400 mb-2">
+                <span class="text-rose-400">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="text-sky-500">토</span>
+              </div>
+              <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 text-sm"></div>
+
+              <div class="mt-4 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+                <div class="flex items-center gap-3">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-[#4d6b53] inline-block"></span> 작성 완료
+                  </span>
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full border-2 border-[#4d6b53] inline-block"></span> 오늘
+                  </span>
+                </div>
+                <span id="cal-month-rate" class="font-semibold text-[#4d6b53]">이달 달성률 0%</span>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-6 space-y-3">
+              <h3 class="text-sm font-bold text-stone-800">나의 기도 여정 통계</h3>
+              <div class="space-y-2.5 text-sm">
+                <div class="flex items-center justify-between py-1.5 border-b border-stone-100">
+                  <span class="text-stone-500">최장 연속 작성일</span>
+                  <span id="detail-best-streak" class="font-semibold text-stone-900">0일</span>
+                </div>
+                <div class="flex items-center justify-between py-1.5 border-b border-stone-100">
+                  <span class="text-stone-500">최근 7일 작성일</span>
+                  <span id="detail-week-count" class="font-semibold text-stone-900">0 / 7일</span>
+                </div>
+                <div class="flex items-center justify-between py-1.5">
+                  <span class="text-stone-500">총 작성 글자 수</span>
+                  <span id="detail-total-chars" class="font-semibold text-stone-900">0자</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-6">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 class="font-serif-kr text-lg font-bold text-stone-900">저장된 기도노트</h3>
+                <div class="relative flex-1 sm:flex-initial sm:w-56">
+                  <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="history-search-input" type="text" placeholder="내용 또는 날짜 검색..."
+                    class="w-full pl-9 pr-3 py-1.5 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53]" />
+                </div>
+              </div>
+              <div id="history-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: 함께하는 순위 -->
+      <section id="view-ranking" class="hidden space-y-6 fade-in">
+        <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-stone-100">
+            <div>
+              <h2 class="font-serif-kr text-xl font-bold text-stone-900 flex items-center gap-2">
+                <span>월간 기도 순위 & 작성일 현황</span>
+              </h2>
+              <p class="text-xs text-stone-500 mt-1">모든 계정의 작성일과 통계만 공유되며, 기도 내용은 본인 외에 절대 공개되지 않습니다.</p>
+            </div>
+            <div class="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl">
+              <button id="rank-prev-btn" type="button" class="p-1.5 rounded-lg hover:bg-white text-stone-600 transition cursor-pointer">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <span id="rank-month-label" class="px-3 text-sm font-bold text-stone-900 min-w-[6.5rem] text-center">2026년 11월</span>
+              <button id="rank-next-btn" type="button" class="p-1.5 rounded-lg hover:bg-white text-stone-600 transition cursor-pointer">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="ranking-list" class="mt-5 space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 고정 기도제목 관리 -->
+      <section id="view-fixed" class="hidden space-y-6 fade-in">
+        <div class="bg-white rounded-3xl border border-[#e7e2da] p-5 sm:p-7">
+          <div class="mb-6">
+            <h2 class="font-serif-kr text-xl font-bold text-stone-900">고정 기도제목 관리</h2>
+            <p class="text-sm text-stone-500 mt-1">
+              여기에 저장한 기도제목은 새 기도노트를 작성할 때 <strong>연한 회색 글자</strong>로 백그라운드에 나타나, 매일 그대로 따라 적으며 기도할 수 있습니다.
+            </p>
+          </div>
+
+          <form id="add-fixed-form" class="bg-[#faf8f5] border border-[#e7e2da] rounded-2xl p-4 sm:p-5 mb-6 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-1">
+                <label for="fixed-title-input" class="block text-xs font-semibold text-stone-600 mb-1">기도제목 분류/제목</label>
+                <input id="fixed-title-input" type="text" required
+                  class="w-full px-3.5 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="fixed-text-input" class="block text-xs font-semibold text-stone-600 mb-1">따라 적을 기도문 내용</label>
+                <textarea id="fixed-text-input" rows="2" required
+                  class="w-full px-3.5 py-2 text-sm bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53] resize-y"></textarea>
+              </div>
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="px-4 py-2 bg-[#4d6b53] hover:bg-[#3d5642] text-white text-sm font-semibold rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                고정 기도제목 추가
+              </button>
+            </div>
+          </form>
+
+          <div id="fixed-manage-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. Supabase 서버 접속 정보 & UI 환경설정 (다크모드 / 폰트)
+    // =========================================================================
+    const SUPABASE_URL = 'https://vcuwgaspweevhxuylabt.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Ot6QP2hHEktuMgwDQ1J5yQ_Pbx1dp6K';
+    const ADMIN_PASSWORD = String(392766);
+
+    const PREF_KEY = 'selah_ui_prefs_v1';
+    const FONT_MAP = {
+      sans: "'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif",
+      serif: "'Noto Serif KR', Georgia, serif",
+      dodum: "'Gowun Dodum', 'Noto Sans KR', sans-serif",
+      batang: "'Gowun Batang', 'Noto Serif KR', serif"
+    };
+
+    let uiPrefs = { dark: false, font: 'sans' };
+    try {
+      const savedPrefs = localStorage.getItem(PREF_KEY);
+      if (savedPrefs) uiPrefs = { ...uiPrefs, ...JSON.parse(savedPrefs) };
+    } catch (e) {}
+
+    function saveUiPrefs() {
+      try { localStorage.setItem(PREF_KEY, JSON.stringify(uiPrefs)); } catch (e) {}
+    }
+
+    function applyUiPrefs() {
+      document.body.classList.toggle('dark', Boolean(uiPrefs.dark));
+      const fontCss = FONT_MAP[uiPrefs.font] || FONT_MAP.sans;
+      document.documentElement.style.setProperty('--app-font', fontCss);
+      document.body.classList.toggle('custom-font-active', uiPrefs.font !== 'sans');
+
+      document.querySelectorAll('.theme-icon-moon').forEach(el => el.classList.toggle('hidden', Boolean(uiPrefs.dark)));
+      document.querySelectorAll('.theme-icon-sun').forEach(el => el.classList.toggle('hidden', !uiPrefs.dark));
+
+      const authSelect = document.getElementById('auth-font-select');
+      const headerSelect = document.getElementById('header-font-select');
+      if (authSelect) authSelect.value = uiPrefs.font;
+      if (headerSelect) headerSelect.value = uiPrefs.font;
+    }
+
+    function toggleDarkMode() {
+      uiPrefs.dark = !uiPrefs.dark;
+      saveUiPrefs();
+      applyUiPrefs();
+    }
+
+    function changeFont(fontKey) {
+      uiPrefs.font = FONT_MAP[fontKey] ? fontKey : 'sans';
+      saveUiPrefs();
+      applyUiPrefs();
+      // 트레이싱 에디터 높이 재계산
+      document.querySelectorAll('.tracing-textarea').forEach(ta => {
+        ta.style.height = 'auto';
+        const fpId = ta.dataset.fpId;
+        const backdrop = document.getElementById(`fp-backdrop-${fpId}`);
+        if (backdrop) {
+          ta.style.height = Math.max(ta.scrollHeight, backdrop.scrollHeight, 88) + 'px';
+        }
+      });
+    }
+
+    document.getElementById('auth-theme-toggle').addEventListener('click', toggleDarkMode);
+    document.getElementById('header-theme-toggle').addEventListener('click', toggleDarkMode);
+    document.getElementById('auth-font-select').addEventListener('change', (e) => changeFont(e.target.value));
+    document.getElementById('header-font-select').addEventListener('change', (e) => changeFont(e.target.value));
+
+    let sbClient = null;
+    let sbUser = null;
+    let cloudData = { fixedPrayers: [], notes: {} };
+    let isAdminActive = false;
+
+
+
+    function initSupabaseClient() {
+      if (SUPABASE_URL && SUPABASE_KEY && SUPABASE_URL.startsWith('https://') && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+          return true;
+        } catch (e) {
+          sbClient = null;
+          return false;
+        }
+      }
+      sbClient = null;
+      return false;
+    }
+
+    function isServerConnected() {
+      return Boolean(sbClient);
+    }
+
+    function nameToEmail(name) {
+      const trimmed = name.trim();
+      if (trimmed.includes('@')) return trimmed;
+      if (/^[a-zA-Z0-9._-]+$/.test(trimmed)) {
+        return `${trimmed}@prayer.selah.app`;
+      }
+      const bytes = new TextEncoder().encode(trimmed);
+      const hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+      return `u_${hex}@prayer.selah.app`;
+    }
+
+    function getUserDisplayName(userObj) {
+      if (!userObj) return '사용자';
+      if (userObj.user_metadata && userObj.user_metadata.display_name) {
+        return userObj.user_metadata.display_name;
+      }
+      const email = userObj.email || '';
+      if (email.startsWith('u_') && email.endsWith('@prayer.selah.app')) {
+        const hex = email.slice(2, -'@prayer.selah.app'.length);
+        try {
+          const bytes = new Uint8Array(hex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+          return new TextDecoder().decode(bytes);
+        } catch (e) {}
+      }
+      return email.endsWith('@prayer.selah.app') ? email.replace('@prayer.selah.app', '') : email;
+    }
+
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function shiftDateStr(dateStr, deltaDays) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + deltaDays);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 1. 상태 관리
+    // =========================================================================
+    let authMode = 'login';
+    let activeTab = 'write';
+    let selectedDate = getLocalTodayStr();
+    let calendarMonth = (() => {
+      const [y, m] = selectedDate.split('-').map(Number);
+      return { year: y, month: m };
+    })();
+    let rankingMonth = (() => {
+      const [y, m] = selectedDate.split('-').map(Number);
+      return { year: y, month: m };
+    })();
+    let draftFixedInputs = {};
+
+    // =========================================================================
+    // 2. 유틸리티
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error' ? 'bg-rose-600 text-white' : 'bg-stone-900 text-white';
+      toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto fade-in`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s';
+        setTimeout(() => toast.remove(), 260);
+      }, 2600);
+    }
+
+    let modalConfirmCallback = null;
+    function openModal(title, message, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      modalConfirmCallback = onConfirm;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      modalConfirmCallback = null;
+    }
+
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      const cb = modalConfirmCallback;
+      closeModal();
+      if (cb) cb();
+    });
+
+    function getCurrentUserData() {
+      return (isServerConnected() && sbUser) ? cloudData : null;
+    }
+
+    function getCurrentDisplayUsername() {
+      return getUserDisplayName(sbUser);
+    }
+
+    function computeStatsFromDates(datesArray) {
+      const dates = Array.from(new Set(datesArray)).sort();
+      const totalDays = dates.length;
+      const today = getLocalTodayStr();
+      const currentMonthPrefix = today.slice(0, 7);
+      const monthDays = dates.filter(d => d.startsWith(currentMonthPrefix)).length;
+
+      const dateSet = new Set(dates);
+      let currentStreak = 0;
+      let cursor = dateSet.has(today) ? today : shiftDateStr(today, -1);
+      while (dateSet.has(cursor)) {
+        currentStreak++;
+        cursor = shiftDateStr(cursor, -1);
+      }
+
+      let bestStreak = 0;
+      let run = 0;
+      let prev = null;
+      for (const d of dates) {
+        if (prev && shiftDateStr(prev, 1) === d) run++;
+        else run = 1;
+        if (run > bestStreak) bestStreak = run;
+        prev = d;
+      }
+
+      let weekCount = 0;
+      for (let i = 0; i < 7; i++) {
+        if (dateSet.has(shiftDateStr(today, -i))) weekCount++;
+      }
+
+      return { dates, totalDays, monthDays, currentStreak, bestStreak, weekCount };
+    }
+
+    function computeStats(userData) {
+      const dates = Object.keys(userData.notes || {});
+      const base = computeStatsFromDates(dates);
+
+      let totalChars = 0;
+      for (const d of base.dates) {
+        const n = userData.notes[d];
+        totalChars += (n.freeText || '').length;
+        for (const fe of (n.fixedEntries || [])) {
+          totalChars += (fe.writtenText || '').length;
+        }
+      }
+
+      const activeFixedCount = (userData.fixedPrayers || []).filter(p => p.active).length;
+
+      return { ...base, totalChars, activeFixedCount };
+    }
+
+    // =========================================================================
+    // 3. Supabase 서버 계정 요약 조회
+    // =========================================================================
+    async function fetchAllAccountsSummary() {
+      if (!isServerConnected()) return [];
+      const [{ data: profiles, error: pErr }, { data: logs, error: lErr }] = await Promise.all([
+        sbClient.from('user_profiles').select('*').order('created_at', { ascending: true }),
+        sbClient.from('prayer_logs').select('user_id, username, date')
+      ]);
+      if (pErr || lErr) {
+        showToast('서버 조회 오류: ' + ((pErr || lErr).message || ''), 'error');
+        return [];
+      }
+      const map = {};
+      (profiles || []).forEach(p => {
+        map[p.user_id] = {
+          key: p.user_id,
+          username: p.username,
+          dates: []
+        };
+      });
+      (logs || []).forEach(l => {
+        if (!map[l.user_id]) {
+          map[l.user_id] = {
+            key: l.user_id,
+            username: l.username,
+            dates: []
+          };
+        }
+        map[l.user_id].dates.push(l.date);
+      });
+      return Object.values(map).map(item => ({
+        ...item,
+        stats: computeStatsFromDates(item.dates)
+      }));
+    }
+
+    async function ensureCloudProfile() {
+      if (!sbClient || !sbUser) return;
+      const uname = getUserDisplayName(sbUser);
+      await sbClient.from('user_profiles').upsert({
+        user_id: sbUser.id,
+        username: uname
+      });
+    }
+
+    async function fetchCloudUserData() {
+      if (!sbClient || !sbUser) return;
+      await ensureCloudProfile();
+
+      const [{ data: fpRows, error: fpErr }, { data: noteRows, error: noteErr }] = await Promise.all([
+        sbClient.from('fixed_prayers').select('*').eq('user_id', sbUser.id).order('created_at', { ascending: true }),
+        sbClient.from('prayer_notes').select('*').eq('user_id', sbUser.id)
+      ]);
+
+      if (fpErr || noteErr) {
+        showToast('데이터 불러오기 오류: ' + ((fpErr || noteErr).message || ''), 'error');
+        return;
+      }
+
+      cloudData = {
+        fixedPrayers: (fpRows || []).map(r => ({
+          id: r.id,
+          title: r.title,
+          text: r.text,
+          active: r.active
+        })),
+        notes: {}
+      };
+
+      const uname = getUserDisplayName(sbUser);
+      const logUpserts = [];
+      (noteRows || []).forEach(r => {
+        cloudData.notes[r.date] = {
+          date: r.date,
+          fixedEntries: Array.isArray(r.fixed_entries) ? r.fixed_entries : [],
+          freeText: r.free_text || '',
+          updatedAt: r.updated_at
+        };
+        logUpserts.push({
+          id: `${sbUser.id}_${r.date}`,
+          user_id: sbUser.id,
+          username: uname,
+          date: r.date
+        });
+      });
+
+      if (logUpserts.length > 0) {
+        await sbClient.from('prayer_logs').upsert(logUpserts);
+      }
+    }
+
+    // =========================================================================
+    // 4. 관리자 모드 인증 & 화면
+    // =========================================================================
+    const adminAuthModal = document.getElementById('admin-auth-modal');
+    const adminPasswordInput = document.getElementById('admin-password-input');
+    const adminAuthError = document.getElementById('admin-auth-error');
+
+    function openAdminAuthModal() {
+      adminPasswordInput.value = '';
+      adminAuthError.classList.add('hidden');
+      adminAuthModal.classList.remove('hidden');
+      adminAuthModal.classList.add('flex');
+      setTimeout(() => adminPasswordInput.focus(), 50);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeAdminAuthModal() {
+      adminAuthModal.classList.add('hidden');
+      adminAuthModal.classList.remove('flex');
+    }
+
+    document.getElementById('open-admin-from-auth-btn').addEventListener('click', openAdminAuthModal);
+    document.getElementById('open-admin-header-btn').addEventListener('click', openAdminAuthModal);
+    document.getElementById('admin-auth-close').addEventListener('click', closeAdminAuthModal);
+    document.getElementById('admin-auth-cancel').addEventListener('click', closeAdminAuthModal);
+
+    document.getElementById('admin-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pw = adminPasswordInput.value.trim();
+      if (pw !== ADMIN_PASSWORD) {
+        adminAuthError.textContent = '관리자 비밀번호가 일치하지 않습니다.';
+        adminAuthError.classList.remove('hidden');
+        return;
+      }
+      closeAdminAuthModal();
+      isAdminActive = true;
+      await renderAdminView();
+    });
+
+    document.getElementById('admin-exit-btn').addEventListener('click', () => {
+      isAdminActive = false;
+      renderAppShell();
+    });
+
+    async function renderAdminView() {
+      authView.classList.add('hidden');
+      appView.classList.add('hidden');
+      document.getElementById('admin-view').classList.remove('hidden');
+
+      const listEl = document.getElementById('admin-users-list');
+      if (!isServerConnected()) {
+        document.getElementById('admin-stat-users').textContent = '0명';
+        document.getElementById('admin-stat-total-logs').textContent = '0일';
+        listEl.innerHTML = `<p class="text-center py-10 text-sm text-stone-400">서버 연결 정보가 설정되지 않았습니다.</p>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const accounts = await fetchAllAccountsSummary();
+      const totalLogs = accounts.reduce((acc, item) => acc + item.stats.totalDays, 0);
+
+      document.getElementById('admin-stat-users').textContent = `${accounts.length}명`;
+      document.getElementById('admin-stat-total-logs').textContent = `${totalLogs}일`;
+
+      if (accounts.length === 0) {
+        listEl.innerHTML = `<p class="text-center py-10 text-sm text-stone-400">생성된 계정이 없습니다.</p>`;
+      } else {
+        listEl.innerHTML = accounts.map(acc => {
+          const lastDate = acc.stats.dates.length > 0 ? acc.stats.dates[acc.stats.dates.length - 1] : '기록 없음';
+          return `
+            <div class="p-4 rounded-2xl border border-[#e7e2da] bg-[#fdfcfa] flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-stone-900">${escapeHtml(acc.username)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-stone-500 mt-1.5">
+                  <span>총 작성일: <strong class="text-stone-800">${acc.stats.totalDays}일</strong></span>
+                  <span>이번 달: <strong class="text-stone-800">${acc.stats.monthDays}일</strong></span>
+                  <span>연속 작성: <strong class="text-stone-800">${acc.stats.currentStreak}일</strong></span>
+                  <span>최근 작성일: <strong class="text-stone-800">${escapeHtml(lastDate)}</strong></span>
+                </div>
+              </div>
+              <button type="button" data-admin-del="${escapeHtml(acc.key)}" data-admin-name="${escapeHtml(acc.username)}"
+                class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition flex items-center gap-1 cursor-pointer">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                계정 삭제
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-admin-del]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.adminDel;
+            const uname = btn.dataset.adminName;
+            openModal('계정 삭제', `'${uname}' 계정의 기록을 삭제하시겠습니까?`, async () => {
+              await sbClient.from('prayer_logs').delete().eq('user_id', key);
+              await sbClient.from('user_profiles').delete().eq('user_id', key);
+              if (sbUser && sbUser.id === key) {
+                await sbClient.from('fixed_prayers').delete().eq('user_id', key);
+                await sbClient.from('prayer_notes').delete().eq('user_id', key);
+                await sbClient.auth.signOut();
+                sbUser = null;
+                cloudData = { fixedPrayers: [], notes: {} };
+              }
+              showToast(`'${uname}' 계정 데이터가 삭제되었습니다.`);
+              await renderAdminView();
+            });
+          });
+        });
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 5. 로그인 / 회원가입
+    // =========================================================================
+    const authView = document.getElementById('auth-view');
+    const appView = document.getElementById('app-view');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const authConfirmWrap = document.getElementById('auth-confirm-wrap');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    const authError = document.getElementById('auth-error');
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authError.classList.add('hidden');
+      const pwHint = document.getElementById('auth-password-hint');
+      if (mode === 'login') {
+        tabLogin.className = 'py-2 text-sm font-medium rounded-lg bg-white text-stone-900 shadow-xs transition cursor-pointer';
+        tabRegister.className = 'py-2 text-sm font-medium rounded-lg text-stone-500 hover:text-stone-800 transition cursor-pointer';
+        authConfirmWrap.classList.add('hidden');
+        if (pwHint) pwHint.classList.add('hidden');
+        authSubmitBtn.textContent = '로그인하기';
+      } else {
+        tabRegister.className = 'py-2 text-sm font-medium rounded-lg bg-white text-stone-900 shadow-xs transition cursor-pointer';
+        tabLogin.className = 'py-2 text-sm font-medium rounded-lg text-stone-500 hover:text-stone-800 transition cursor-pointer';
+        authConfirmWrap.classList.remove('hidden');
+        if (pwHint) pwHint.classList.remove('hidden');
+        authSubmitBtn.textContent = '계정 만들기';
+      }
+    }
+
+    tabLogin.addEventListener('click', () => setAuthMode('login'));
+    tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authError.classList.add('hidden');
+
+      if (!isServerConnected()) {
+        showAuthError('코드 상단의 SUPABASE_URL과 SUPABASE_KEY가 설정되지 않았습니다.');
+        return;
+      }
+
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const confirmPw = document.getElementById('auth-password-confirm').value;
+
+      if (!username || !password) {
+        showAuthError('이름과 비밀번호를 모두 입력해주세요.');
+        return;
+      }
+
+      const email = nameToEmail(username);
+      if (authMode === 'login') {
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+          showAuthError('로그인 실패: ' + error.message);
+          return;
+        }
+        sbUser = data.user;
+        await fetchCloudUserData();
+        selectedDate = getLocalTodayStr();
+        activeTab = 'write';
+        renderAppShell();
+        showToast('로그인되었습니다.');
+      } else {
+        if (username.length < 2) {
+          showAuthError('이름은 2자 이상 입력해주세요.');
+          return;
+        }
+        if (password.length < 6) {
+          showAuthError('비밀번호는 6자 이상 입력해주세요.');
+          return;
+        }
+        if (password !== confirmPw) {
+          showAuthError('비밀번호 확인이 일치하지 않습니다.');
+          return;
+        }
+        const { data, error } = await sbClient.auth.signUp({
+          email,
+          password,
+          options: { data: { display_name: username } }
+        });
+        if (error) {
+          showAuthError('회원가입 실패: ' + error.message);
+          return;
+        }
+        if (data.session && data.user) {
+          sbUser = data.user;
+          await fetchCloudUserData();
+          selectedDate = getLocalTodayStr();
+          activeTab = 'write';
+          renderAppShell();
+          showToast('회원가입이 완료되었습니다.');
+        } else {
+          showToast('가입 확인 메일이 발송되었습니다. 이메일 인증 후 로그인해주세요.');
+          setAuthMode('login');
+        }
+      }
+    });
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      if (sbClient && sbUser) {
+        await sbClient.auth.signOut();
+      }
+      sbUser = null;
+      cloudData = { fixedPrayers: [], notes: {} };
+      document.getElementById('auth-password').value = '';
+      document.getElementById('auth-password-confirm').value = '';
+      renderAppShell();
+      showToast('로그아웃되었습니다.');
+    });
+
+    // =========================================================================
+    // 6. 네비게이션 & 전체 렌더링
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+    });
+
+    document.getElementById('go-manage-fixed-btn').addEventListener('click', () => switchTab('fixed'));
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.nav === tab;
+        btn.className = isActive
+          ? 'nav-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-stone-900 shadow-xs transition flex items-center gap-1 cursor-pointer'
+          : 'nav-btn px-2 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-stone-600 hover:text-stone-900 transition flex items-center gap-1 cursor-pointer';
+      });
+
+      document.getElementById('view-write').classList.toggle('hidden', tab !== 'write');
+      document.getElementById('view-history').classList.toggle('hidden', tab !== 'history');
+      document.getElementById('view-ranking').classList.toggle('hidden', tab !== 'ranking');
+      document.getElementById('view-fixed').classList.toggle('hidden', tab !== 'fixed');
+
+      if (tab === 'write') renderWriteView();
+      if (tab === 'history') renderHistoryView();
+      if (tab === 'ranking') renderRankingView();
+      if (tab === 'fixed') renderFixedManageView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderStatsBar() {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+      const s = computeStats(userData);
+      document.getElementById('stat-total-days').textContent = `${s.totalDays}일`;
+      document.getElementById('stat-streak').textContent = `${s.currentStreak}일`;
+      document.getElementById('stat-month-days').textContent = `${s.monthDays}일`;
+      document.getElementById('stat-fixed-count').textContent = `${s.activeFixedCount}개`;
+    }
+
+    function renderAppShell() {
+      applyUiPrefs();
+      document.getElementById('admin-view').classList.add('hidden');
+      if (isAdminActive) {
+        renderAdminView();
+        return;
+      }
+      const userData = getCurrentUserData();
+      if (!userData) {
+        authView.classList.remove('hidden');
+        appView.classList.add('hidden');
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      authView.classList.add('hidden');
+      appView.classList.remove('hidden');
+      document.getElementById('header-username-text').textContent = getCurrentDisplayUsername();
+      renderStatsBar();
+      switchTab(activeTab);
+    }
+
+    // =========================================================================
+    // 7. 기도노트 작성 & 고정 기도제목 백그라운드 트레이싱
+    // =========================================================================
+    const noteDateInput = document.getElementById('note-date-input');
+    const freePrayerInput = document.getElementById('free-prayer-input');
+    const freeCharCount = document.getElementById('free-char-count');
+
+    noteDateInput.addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      selectedDate = e.target.value;
+      renderWriteView();
+    });
+
+    freePrayerInput.addEventListener('input', () => {
+      freeCharCount.textContent = `${freePrayerInput.value.length}자`;
+    });
+
+    function buildBackdropHtml(guideText, typedText) {
+      const typedLen = typedText.length;
+      const covered = guideText.slice(0, typedLen);
+      const remaining = guideText.slice(typedLen);
+      return `<span class="typed-mask">${escapeHtml(covered)}</span><span class="remaining-guide">${escapeHtml(remaining)}</span>`;
+    }
+
+    function renderWriteView() {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+
+      noteDateInput.value = selectedDate;
+      const existingNote = userData.notes[selectedDate];
+      const badge = document.getElementById('write-mode-badge');
+      const deleteBtn = document.getElementById('delete-current-note-btn');
+
+      if (existingNote) {
+        badge.textContent = '작성 완료 · 수정';
+        badge.className = 'text-xs font-sans font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700';
+        deleteBtn.classList.remove('hidden');
+      } else {
+        badge.textContent = '새 작성';
+        badge.className = 'text-xs font-sans font-semibold px-2.5 py-0.5 rounded-full bg-[#eef3ef] text-[#4d6b53]';
+        deleteBtn.classList.add('hidden');
+      }
+
+      const activeFixed = (userData.fixedPrayers || []).filter(p => p.active);
+      const existingMap = {};
+      if (existingNote && Array.isArray(existingNote.fixedEntries)) {
+        existingNote.fixedEntries.forEach(fe => {
+          existingMap[fe.id] = fe.writtenText || '';
+        });
+      }
+
+      draftFixedInputs = {};
+      const container = document.getElementById('fixed-tracing-list');
+
+      if (activeFixed.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-stone-300 bg-stone-50/60">
+            <p class="text-sm text-stone-500">아직 활성화된 고정 기도제목이 없습니다.</p>
+            <button id="empty-add-fixed-btn" type="button" class="mt-2.5 text-xs font-semibold text-[#4d6b53] hover:underline cursor-pointer">
+              + 고정 기도제목 등록하러 가기
+            </button>
+          </div>
+        `;
+        const emptyBtn = document.getElementById('empty-add-fixed-btn');
+        if (emptyBtn) emptyBtn.addEventListener('click', () => switchTab('fixed'));
+      } else {
+        container.innerHTML = activeFixed.map((fp, idx) => {
+          const initialVal = existingMap[fp.id] !== undefined ? existingMap[fp.id] : '';
+          draftFixedInputs[fp.id] = initialVal;
+          const progress = fp.text.length > 0
+            ? Math.min(100, Math.round((initialVal.length / fp.text.length) * 100))
+            : 0;
+
+          return `
+            <div class="space-y-1.5" data-fp-id="${escapeHtml(fp.id)}">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-stone-700">${idx + 1}. ${escapeHtml(fp.title)}</span>
+                <span id="fp-progress-${escapeHtml(fp.id)}" class="text-[11px] font-medium ${progress >= 100 ? 'text-[#4d6b53]' : 'text-stone-400'}">
+                  ${progress >= 100 ? '따라 적기 완료' : `${progress}% 작성`}
+                </span>
+              </div>
+              <div class="tracing-container">
+                <div id="fp-backdrop-${escapeHtml(fp.id)}" class="tracing-layer tracing-backdrop" aria-hidden="true">${buildBackdropHtml(fp.text, initialVal)}</div>
+                <textarea id="fp-textarea-${escapeHtml(fp.id)}"
+                  data-guide="${escapeHtml(fp.text)}"
+                  data-fp-id="${escapeHtml(fp.id)}"
+                  rows="3"
+                  class="tracing-layer tracing-textarea">${escapeHtml(initialVal)}</textarea>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        activeFixed.forEach(fp => {
+          const ta = document.getElementById(`fp-textarea-${fp.id}`);
+          const backdrop = document.getElementById(`fp-backdrop-${fp.id}`);
+          const progEl = document.getElementById(`fp-progress-${fp.id}`);
+          if (!ta || !backdrop) return;
+
+          const syncHeightAndBackdrop = () => {
+            ta.style.height = 'auto';
+            const minH = Math.max(ta.scrollHeight, backdrop.scrollHeight, 88);
+            ta.style.height = minH + 'px';
+            backdrop.scrollTop = ta.scrollTop;
+          };
+
+          ta.addEventListener('input', () => {
+            const val = ta.value;
+            draftFixedInputs[fp.id] = val;
+            backdrop.innerHTML = buildBackdropHtml(fp.text, val);
+
+            const pct = fp.text.length > 0 ? Math.min(100, Math.round((val.length / fp.text.length) * 100)) : 0;
+            progEl.textContent = pct >= 100 ? '따라 적기 완료' : `${pct}% 작성`;
+            progEl.className = `text-[11px] font-medium ${pct >= 100 ? 'text-[#4d6b53]' : 'text-stone-400'}`;
+            syncHeightAndBackdrop();
+          });
+
+          ta.addEventListener('scroll', () => {
+            backdrop.scrollTop = ta.scrollTop;
+          });
+
+          setTimeout(syncHeightAndBackdrop, 0);
+        });
+      }
+
+      freePrayerInput.value = existingNote ? (existingNote.freeText || '') : '';
+      freeCharCount.textContent = `${freePrayerInput.value.length}자`;
+    }
+
+    document.getElementById('reset-draft-btn').addEventListener('click', () => {
+      openModal('입력 초기화', '현재 화면에 작성 중인 내용을 모두 비우시겠습니까?', () => {
+        document.querySelectorAll('.tracing-textarea').forEach(ta => {
+          ta.value = '';
+          ta.dispatchEvent(new Event('input'));
+        });
+        freePrayerInput.value = '';
+        freeCharCount.textContent = '0자';
+        showToast('작성 내용이 초기화되었습니다.');
+      });
+    });
+
+    document.getElementById('delete-current-note-btn').addEventListener('click', () => {
+      const userData = getCurrentUserData();
+      if (!userData || !userData.notes[selectedDate]) return;
+      openModal('기도노트 삭제', `${selectedDate} 날짜의 기도노트를 삭제하시겠습니까?`, async () => {
+        const noteId = `${sbUser.id}_${selectedDate}`;
+        const { error } = await sbClient.from('prayer_notes').delete().eq('id', noteId);
+        if (error) {
+          showToast('삭제 오류: ' + error.message, 'error');
+          return;
+        }
+        await sbClient.from('prayer_logs').delete().eq('id', noteId);
+        delete userData.notes[selectedDate];
+        renderStatsBar();
+        renderWriteView();
+        showToast('기도노트가 삭제되었습니다.');
+      });
+    });
+
+    document.getElementById('save-note-btn').addEventListener('click', async () => {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+
+      const activeFixed = (userData.fixedPrayers || []).filter(p => p.active);
+      const fixedEntries = [];
+      let hasAnyFixed = false;
+
+      activeFixed.forEach(fp => {
+        const ta = document.getElementById(`fp-textarea-${fp.id}`);
+        const val = ta ? ta.value.trim() : '';
+        if (val.length > 0) hasAnyFixed = true;
+        fixedEntries.push({
+          id: fp.id,
+          title: fp.title,
+          guideText: fp.text,
+          writtenText: ta ? ta.value : ''
+        });
+      });
+
+      const freeText = freePrayerInput.value.trim();
+      if (!hasAnyFixed && !freeText) {
+        showToast('고정 기도제목 또는 자유 기도를 한 줄 이상 작성해주세요.', 'error');
+        return;
+      }
+
+      const filteredFixed = fixedEntries.filter(fe => fe.writtenText.trim().length > 0);
+      const nowIso = new Date().toISOString();
+
+      const noteId = `${sbUser.id}_${selectedDate}`;
+      const { error } = await sbClient.from('prayer_notes').upsert({
+        id: noteId,
+        user_id: sbUser.id,
+        date: selectedDate,
+        fixed_entries: filteredFixed,
+        free_text: freePrayerInput.value,
+        updated_at: nowIso
+      });
+      if (error) {
+        showToast('서버 저장 오류: ' + error.message, 'error');
+        return;
+      }
+      await sbClient.from('prayer_logs').upsert({
+        id: noteId,
+        user_id: sbUser.id,
+        username: getCurrentDisplayUsername(),
+        date: selectedDate
+      });
+
+      userData.notes[selectedDate] = {
+        date: selectedDate,
+        fixedEntries: filteredFixed,
+        freeText: freePrayerInput.value,
+        updatedAt: nowIso
+      };
+
+      renderStatsBar();
+      renderWriteView();
+      showToast(`${selectedDate} 기도노트가 저장되었습니다.`);
+    });
+
+    // =========================================================================
+    // 8. 내 기록 · 통계 뷰
+    // =========================================================================
+    document.getElementById('cal-prev-btn').addEventListener('click', () => {
+      calendarMonth.month--;
+      if (calendarMonth.month < 1) {
+        calendarMonth.month = 12;
+        calendarMonth.year--;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById('cal-next-btn').addEventListener('click', () => {
+      calendarMonth.month++;
+      if (calendarMonth.month > 12) {
+        calendarMonth.month = 1;
+        calendarMonth.year++;
+      }
+      renderCalendar();
+    });
+
+    document.getElementById('cal-today-btn').addEventListener('click', () => {
+      const [y, m] = getLocalTodayStr().split('-').map(Number);
+      calendarMonth = { year: y, month: m };
+      renderCalendar();
+    });
+
+    document.getElementById('history-search-input').addEventListener('input', () => renderHistoryList());
+
+    function renderHistoryView() {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+      const stats = computeStats(userData);
+      document.getElementById('detail-best-streak').textContent = `${stats.bestStreak}일`;
+      document.getElementById('detail-week-count').textContent = `${stats.weekCount} / 7일`;
+      document.getElementById('detail-total-chars').textContent = `${stats.totalChars.toLocaleString()}자`;
+      renderCalendar();
+      renderHistoryList();
+    }
+
+    function renderCalendar() {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+      const { year, month } = calendarMonth;
+      document.getElementById('cal-month-label').textContent = `${year}년 ${month}월`;
+
+      const firstDay = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const today = getLocalTodayStr();
+      const grid = document.getElementById('calendar-grid');
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) html += `<div></div>`;
+
+      let writtenInViewMonth = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const hasNote = Boolean(userData.notes[dateStr]);
+        if (hasNote) writtenInViewMonth++;
+        const isToday = dateStr === today;
+
+        let cls = 'h-9 rounded-xl flex items-center justify-center text-xs font-medium transition cursor-pointer ';
+        if (hasNote) cls += 'bg-[#4d6b53] text-white font-semibold hover:bg-[#3d5642] ';
+        else cls += 'text-stone-700 hover:bg-stone-100 ';
+
+        if (isToday && !hasNote) cls += 'border-2 border-[#4d6b53] text-[#4d6b53] font-bold ';
+        else if (isToday && hasNote) cls += 'ring-2 ring-amber-400 ring-offset-1 ';
+
+        html += `<button type="button" data-cal-date="${dateStr}" class="${cls}">${d}</button>`;
+      }
+
+      grid.innerHTML = html;
+      const rate = Math.round((writtenInViewMonth / daysInMonth) * 100);
+      document.getElementById('cal-month-rate').textContent = `이달 달성률 ${rate}% (${writtenInViewMonth}/${daysInMonth}일)`;
+
+      grid.querySelectorAll('[data-cal-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDate = btn.dataset.calDate;
+          switchTab('write');
+        });
+      });
+    }
+
+    function renderHistoryList() {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+
+      const keyword = document.getElementById('history-search-input').value.trim().toLowerCase();
+      const dates = Object.keys(userData.notes || {}).sort((a, b) => b.localeCompare(a));
+      const filtered = dates.filter(d => {
+        if (!keyword) return true;
+        const n = userData.notes[d];
+        const fixedBlob = (n.fixedEntries || []).map(f => `${f.title} ${f.writtenText}`).join(' ');
+        return d.includes(keyword) || (n.freeText || '').toLowerCase().includes(keyword) || fixedBlob.toLowerCase().includes(keyword);
+      });
+
+      const listEl = document.getElementById('history-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-12 text-stone-400 text-sm">
+            ${keyword ? '검색 조건에 맞는 기도노트가 없습니다.' : '아직 작성된 기도노트가 없습니다. 오늘의 기도를 기록해보세요.'}
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(d => {
+        const note = userData.notes[d];
+        const fixedCount = (note.fixedEntries || []).length;
+        const preview = note.freeText?.trim()
+          ? note.freeText.trim()
+          : (note.fixedEntries?.[0]?.writtenText || '');
+
+        return `
+          <article class="p-4 rounded-2xl border border-[#e7e2da] bg-[#fdfcfa] hover:bg-white hover:border-[#4d6b53]/50 transition">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-stone-900">${escapeHtml(d)}</span>
+                ${fixedCount > 0 ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#eef3ef] text-[#4d6b53]">고정기도 ${fixedCount}개</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-edit-date="${escapeHtml(d)}" class="px-2.5 py-1 text-xs font-medium text-[#4d6b53] hover:bg-[#eef3ef] rounded-lg transition cursor-pointer">열기 · 수정</button>
+                <button type="button" data-del-date="${escapeHtml(d)}" class="p-1 text-stone-400 hover:text-rose-600 rounded-lg transition cursor-pointer" title="삭제">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <p class="text-sm text-stone-600 line-clamp-2 leading-relaxed">${escapeHtml(preview)}</p>
+          </article>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-edit-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedDate = btn.dataset.editDate;
+          switchTab('write');
+        });
+      });
+
+      listEl.querySelectorAll('[data-del-date]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetDate = btn.dataset.delDate;
+          openModal('기도노트 삭제', `${targetDate} 기도노트를 삭제하시겠습니까?`, async () => {
+            const noteId = `${sbUser.id}_${targetDate}`;
+            const { error } = await sbClient.from('prayer_notes').delete().eq('id', noteId);
+            if (error) {
+              showToast('삭제 오류: ' + error.message, 'error');
+              return;
+            }
+            await sbClient.from('prayer_logs').delete().eq('id', noteId);
+            delete userData.notes[targetDate];
+            renderStatsBar();
+            renderHistoryView();
+            if (window.lucide) lucide.createIcons();
+            showToast('기도노트가 삭제되었습니다.');
+          });
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 9. 함께하는 순위
+    // =========================================================================
+    document.getElementById('rank-prev-btn').addEventListener('click', () => {
+      rankingMonth.month--;
+      if (rankingMonth.month < 1) {
+        rankingMonth.month = 12;
+        rankingMonth.year--;
+      }
+      renderRankingView();
+    });
+
+    document.getElementById('rank-next-btn').addEventListener('click', () => {
+      rankingMonth.month++;
+      if (rankingMonth.month > 12) {
+        rankingMonth.month = 1;
+        rankingMonth.year++;
+      }
+      renderRankingView();
+    });
+
+    async function renderRankingView() {
+      const { year, month } = rankingMonth;
+      const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      document.getElementById('rank-month-label').textContent = `${year}년 ${month}월`;
+
+      const listEl = document.getElementById('ranking-list');
+      listEl.innerHTML = `<p class="text-center py-8 text-sm text-stone-400">순위를 불러오는 중...</p>`;
+
+      const accounts = await fetchAllAccountsSummary();
+      const myName = getCurrentDisplayUsername();
+
+      if (accounts.length === 0) {
+        listEl.innerHTML = `<p class="text-center py-10 text-sm text-stone-400">등록된 계정이 없습니다.</p>`;
+        return;
+      }
+
+      const ranked = accounts.map(acc => {
+        const monthDates = acc.stats.dates.filter(d => d.startsWith(monthPrefix));
+        return {
+          ...acc,
+          monthDates,
+          monthCount: monthDates.length,
+          monthRate: Math.round((monthDates.length / daysInMonth) * 100)
+        };
+      }).sort((a, b) => {
+        if (b.monthCount !== a.monthCount) return b.monthCount - a.monthCount;
+        if (b.stats.currentStreak !== a.stats.currentStreak) return b.stats.currentStreak - a.stats.currentStreak;
+        return b.stats.totalDays - a.stats.totalDays;
+      });
+
+      listEl.innerHTML = ranked.map((item, idx) => {
+        const rankNum = idx + 1;
+        const isMe = item.username === myName;
+        let badgeCls = 'bg-stone-100 text-stone-600';
+        if (rankNum === 1 && item.monthCount > 0) badgeCls = 'bg-amber-100 text-amber-800';
+        else if (rankNum === 2 && item.monthCount > 0) badgeCls = 'bg-stone-200 text-stone-800';
+        else if (rankNum === 3 && item.monthCount > 0) badgeCls = 'bg-orange-100 text-orange-800';
+
+        const dateChips = item.monthDates.length > 0
+          ? item.monthDates.map(d => `<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-[#eef3ef] text-[#3d5642]">${escapeHtml(d.slice(5).replace('-', '/'))}</span>`).join('')
+          : `<span class="text-xs text-stone-400">이번 달 작성일 없음</span>`;
+
+        return `
+          <div class="p-4 sm:p-5 rounded-2xl border ${isMe ? 'border-[#4d6b53] bg-[#fafcf9]' : 'border-[#e7e2da] bg-[#fdfcfa]'} transition">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl ${badgeCls} font-bold text-sm flex items-center justify-center shrink-0">
+                  ${rankNum}
+                </span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-stone-900">${escapeHtml(item.username)}</span>
+                    ${isMe ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#4d6b53] text-white">나</span>' : ''}
+                  </div>
+                  <p class="text-xs text-stone-500 mt-0.5">
+                    총 작성 ${item.stats.totalDays}일 · 연속 ${item.stats.currentStreak}일 · 최장 ${item.stats.bestStreak}일
+                  </p>
+                </div>
+              </div>
+
+              <div class="text-right">
+                <p class="text-lg font-bold text-[#4d6b53]">${item.monthCount}일 <span class="text-xs font-medium text-stone-500">(${item.monthRate}%)</span></p>
+                <p class="text-[11px] text-stone-400">${month}월 작성일 수</p>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-stone-100 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-stone-500 mr-1">작성일:</span>
+              ${dateChips}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10. 고정 기도제목 관리
+    // =========================================================================
+    document.getElementById('add-fixed-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userData = getCurrentUserData();
+      if (!userData) return;
+
+      const title = document.getElementById('fixed-title-input').value.trim();
+      const text = document.getElementById('fixed-text-input').value.trim();
+      if (!title || !text) return;
+
+      const newItem = {
+        id: 'fp_' + Date.now(),
+        title,
+        text,
+        active: true
+      };
+
+      const { error } = await sbClient.from('fixed_prayers').insert({
+        id: newItem.id,
+        user_id: sbUser.id,
+        title: newItem.title,
+        text: newItem.text,
+        active: true
+      });
+      if (error) {
+        showToast('추가 오류: ' + error.message, 'error');
+        return;
+      }
+
+      userData.fixedPrayers.push(newItem);
+      document.getElementById('fixed-title-input').value = '';
+      document.getElementById('fixed-text-input').value = '';
+      renderStatsBar();
+      renderFixedManageView();
+      showToast('새 고정 기도제목이 추가되었습니다.');
+    });
+
+    let editingFixedId = null;
+
+    async function moveFixedPrayer(idx, delta) {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+      const items = userData.fixedPrayers || [];
+      const targetIdx = idx + delta;
+      if (targetIdx < 0 || targetIdx >= items.length) return;
+
+      const temp = items[idx];
+      items[idx] = items[targetIdx];
+      items[targetIdx] = temp;
+
+      const baseMs = Date.now() - items.length * 1000;
+      const updates = items.map((item, i) => {
+        const ts = new Date(baseMs + i * 1000).toISOString();
+        return sbClient.from('fixed_prayers').update({ created_at: ts }).eq('id', item.id);
+      });
+
+      const results = await Promise.all(updates);
+      const errRes = results.find(r => r.error);
+      if (errRes) {
+        showToast('순서 저장 오류: ' + errRes.error.message, 'error');
+        return;
+      }
+
+      renderFixedManageView();
+      showToast('순서가 변경되었습니다.');
+    }
+
+    function renderFixedManageView() {
+      const userData = getCurrentUserData();
+      if (!userData) return;
+
+      const listEl = document.getElementById('fixed-manage-list');
+      const items = userData.fixedPrayers || [];
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<p class="text-center py-10 text-sm text-stone-400">저장된 고정 기도제목이 없습니다. 위 폼에서 추가해보세요.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map((fp, idx) => {
+        if (editingFixedId === fp.id) {
+          return `
+            <div class="p-4 rounded-2xl border-2 border-[#4d6b53] bg-white space-y-3 transition">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-[#4d6b53]">#${idx + 1} 수정 중</span>
+              </div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-stone-600 mb-1">기도제목 분류/제목</label>
+                  <input id="edit-fp-title-${escapeHtml(fp.id)}" type="text" value="${escapeHtml(fp.title)}"
+                    class="w-full px-3.5 py-2 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-stone-600 mb-1">따라 적을 기도문 내용</label>
+                  <textarea id="edit-fp-text-${escapeHtml(fp.id)}" rows="3"
+                    class="w-full px-3.5 py-2 text-sm bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-[#4d6b53] resize-y">${escapeHtml(fp.text)}</textarea>
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button type="button" data-cancel-edit="${escapeHtml(fp.id)}"
+                  class="px-3.5 py-1.5 text-xs font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition cursor-pointer">
+                  취소
+                </button>
+                <button type="button" data-save-edit="${escapeHtml(fp.id)}"
+                  class="px-4 py-1.5 text-xs font-semibold text-white bg-[#4d6b53] hover:bg-[#3d5642] rounded-xl transition cursor-pointer">
+                  저장하기
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        const isFirst = idx === 0;
+        const isLast = idx === items.length - 1;
+
+        return `
+          <div class="p-4 rounded-2xl border ${fp.active ? 'border-[#e7e2da] bg-white' : 'border-stone-200 bg-stone-50 opacity-70'} transition">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="text-xs font-bold text-[#4d6b53]">#${idx + 1}</span>
+                  <h4 class="text-sm font-bold text-stone-900 truncate">${escapeHtml(fp.title)}</h4>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full ${fp.active ? 'bg-[#eef3ef] text-[#4d6b53]' : 'bg-stone-200 text-stone-600'}">
+                    ${fp.active ? '노트 표시 중' : '숨김'}
+                  </span>
+                </div>
+                <p class="text-sm text-stone-600 leading-relaxed whitespace-pre-wrap">${escapeHtml(fp.text)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-move-up="${idx}" ${isFirst ? 'disabled' : ''} title="위로 이동"
+                  class="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-move-down="${idx}" ${isLast ? 'disabled' : ''} title="아래로 이동"
+                  class="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer">
+                  <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-edit-fp="${escapeHtml(fp.id)}"
+                  class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 transition cursor-pointer">
+                  수정
+                </button>
+                <button type="button" data-toggle-fp="${escapeHtml(fp.id)}"
+                  class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 transition cursor-pointer">
+                  ${fp.active ? '숨기기' : '활성화'}
+                </button>
+                <button type="button" data-del-fp="${escapeHtml(fp.id)}"
+                  class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg transition cursor-pointer" title="삭제">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-move-up]').forEach(btn => {
+        btn.addEventListener('click', () => moveFixedPrayer(Number(btn.dataset.moveUp), -1));
+      });
+
+      listEl.querySelectorAll('[data-move-down]').forEach(btn => {
+        btn.addEventListener('click', () => moveFixedPrayer(Number(btn.dataset.moveDown), 1));
+      });
+
+      listEl.querySelectorAll('[data-edit-fp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editingFixedId = btn.dataset.editFp;
+          renderFixedManageView();
+        });
+      });
+
+      listEl.querySelectorAll('[data-cancel-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editingFixedId = null;
+          renderFixedManageView();
+        });
+      });
+
+      listEl.querySelectorAll('[data-save-edit]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.saveEdit;
+          const titleEl = document.getElementById(`edit-fp-title-${id}`);
+          const textEl = document.getElementById(`edit-fp-text-${id}`);
+          const newTitle = titleEl ? titleEl.value.trim() : '';
+          const newText = textEl ? textEl.value.trim() : '';
+          if (!newTitle || !newText) {
+            showToast('제목과 기도문 내용을 모두 입력해주세요.', 'error');
+            return;
+          }
+          const { error } = await sbClient.from('fixed_prayers').update({
+            title: newTitle,
+            text: newText
+          }).eq('id', id);
+          if (error) {
+            showToast('수정 오류: ' + error.message, 'error');
+            return;
+          }
+          const target = userData.fixedPrayers.find(p => p.id === id);
+          if (target) {
+            target.title = newTitle;
+            target.text = newText;
+          }
+          editingFixedId = null;
+          renderFixedManageView();
+          showToast('고정 기도제목이 수정되었습니다.');
+        });
+      });
+
+      listEl.querySelectorAll('[data-toggle-fp]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.toggleFp;
+          const target = userData.fixedPrayers.find(p => p.id === id);
+          if (!target) return;
+          const nextActive = !target.active;
+          const { error } = await sbClient.from('fixed_prayers').update({ active: nextActive }).eq('id', id);
+          if (error) {
+            showToast('수정 오류: ' + error.message, 'error');
+            return;
+          }
+          target.active = nextActive;
+          renderStatsBar();
+          renderFixedManageView();
+          showToast(target.active ? '기도노트에 표시됩니다.' : '기도노트에서 숨겨졌습니다.');
+        });
+      });
+
+      listEl.querySelectorAll('[data-del-fp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delFp;
+          openModal('고정 기도제목 삭제', '이 고정 기도제목을 삭제하시겠습니까?', async () => {
+            const { error } = await sbClient.from('fixed_prayers').delete().eq('id', id);
+            if (error) {
+              showToast('삭제 오류: ' + error.message, 'error');
+              return;
+            }
+            userData.fixedPrayers = userData.fixedPrayers.filter(p => p.id !== id);
+            if (editingFixedId === id) editingFixedId = null;
+            renderStatsBar();
+            renderFixedManageView();
+            showToast('고정 기도제목이 삭제되었습니다.');
+          });
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 11. 앱 초기화
+    // =========================================================================
+    async function restoreSessionAndRender() {
+      applyUiPrefs();
+      initSupabaseClient();
+      if (isServerConnected()) {
+        try {
+          const { data } = await sbClient.auth.getSession();
+          if (data && data.session && data.session.user) {
+            sbUser = data.session.user;
+            await fetchCloudUserData();
+          }
+        } catch (e) {}
+      }
+      renderAppShell();
+    }
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    restoreSessionAndRender();
+  </script>
+</body>
+</html>
